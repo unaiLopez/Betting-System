@@ -64,3 +64,6 @@ scratch/
 
 venv/
 .idea/
+
+# Backtest outputs (regenerate with `python -m betting_system backtest`)
+reports/
