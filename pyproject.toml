@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "betting-system"
 version = "1.0.0"
-description = "Predicción de partidos de LaLiga y backtest honesto de apuestas de valor"
+description = "LaLiga match forecasting and an honest value-betting backtest"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
@@ -28,4 +28,4 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "tests"]

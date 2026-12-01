@@ -1,1 +1,1 @@
-"""Sistema de predicción y backtest de apuestas 1X2 para LaLiga."""
+"""Value-betting backtests for LaLiga 1X2 matches."""
