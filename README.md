@@ -78,11 +78,11 @@ The backtest writes everything to `reports/`:
 flowchart LR
     A[📄 football-data.co.uk<br/>results + odds] --> C[🧹 data.py<br/>load & normalise]
     B[🎮 sofifa.com<br/>team ratings] --> C
-    C --> D[⚙️ features.py<br/>Elo · TrueSkill · form · H2H · market]
+    C --> D[⚙️ features.py + elo.py + trueskill.py<br/>Elo · TrueSkill · form · H2H · market]
     D --> E[🔁 backtest.py<br/>walk-forward by season]
-    E --> F[🤖 5 models<br/>market · logistic · LightGBM ×3]
-    F --> G[💰 value-betting simulator]
-    G --> H[📈 report + plots]
+    E --> F[🤖 models.py<br/>market · logistic · LightGBM ×3]
+    F --> G[💰 betting.py<br/>value-betting simulator]
+    G --> H[📈 metrics.py · reports.py · plots.py]
 ```
 
 ### 1️⃣ Data
@@ -239,13 +239,20 @@ Ideas ranked by how likely they are to find a real edge:
 ```
 Betting-System/
 ├── src/betting_system/
+│   ├── config.py       🔧 constants only: paths, column maps, feature sets, model params, colours
+│   ├── schemas.py      🧱 dataclasses only: EloParams, TrueSkillParams, Rating, BetResult
 │   ├── data.py         📥 load football-data + FIFA, day-first dates, leak-free FIFA join
-│   ├── ratings.py      📈 Elo and TrueSkill 1v1 (pre-match values)
+│   ├── elo.py          📈 Elo ratings (pre-match values)
+│   ├── trueskill.py    🎲 TrueSkill 1v1, implemented from scratch
 │   ├── features.py     ⚙️ form, season, venue, H2H, rest, market probabilities
-│   ├── backtest.py     🔁 models, walk-forward, metrics, value-betting simulator
+│   ├── models.py       🤖 classes only: Market, Logistic, LightGBM and residual models
+│   ├── backtest.py     🔁 walk-forward validation by season
+│   ├── metrics.py      📏 log-loss, RPS, bootstrap ROI interval, drawdown, Kelly bankroll
+│   ├── betting.py      💰 odds handling, value-betting simulator, naive baselines
 │   ├── plots.py        🎨 report and README figures
+│   ├── reports.py      📝 Markdown report rendering
 │   └── cli.py          💻 `python -m betting_system backtest | figures | dataset`
-├── tests/              🧪 anti-leakage and correctness tests
+├── tests/              🧪 one test module per source module, plus factories and fakes
 ├── data/
 │   ├── Spanish-League-Data/   📄 raw season CSVs (football-data.co.uk)
 │   └── Web-Scraping-FIFA/     🎮 sofifa scrapers + scraped team/player ratings
@@ -253,6 +260,15 @@ Betting-System/
 ├── pyproject.toml      📦 package and dependencies
 └── .github/workflows/  🤖 CI: runs the tests on every push
 ```
+
+### 📐 Code conventions
+
+- 🇬🇧 **Everything is in English**: identifiers, comments, docstrings, CLI output and reports.
+- 🧩 **One kind of content per module.** A module holds *only* functions **or** *only* classes;
+  constants live exclusively in `config.py`. Metrics go in `metrics.py`, models in `models.py`,
+  dataclasses in `schemas.py`, and so on. This is enforced by `tests/test_structure.py`.
+- 🔒 **No look-ahead.** Any new feature must use information available before kick-off. Add it to
+  the leak test in `tests/test_features.py`.
 
 ---
 
@@ -262,16 +278,17 @@ Betting-System/
 pytest -q
 ```
 
-| Test | Guarantees |
+| Test module | Guarantees |
 |---|---|
-| `test_features_do_not_leak_current_result` | Changing a match's result never changes its own (or earlier) Elo, TrueSkill, form, season, venue or H2H features |
-| `test_fifa_merge_only_uses_past_snapshots` | A FIFA snapshot published on match day or later is never used |
-| `test_walk_forward_never_trains_on_test_or_future` | Training seasons are always strictly before the test season |
-| `test_parse_dates_is_day_first` | `11/09/10` is September 11, not November 9 |
-| `test_simulate_bets_profit_arithmetic` | Picks, edges and profits are computed exactly |
-| …plus Elo, TrueSkill, RPS and implied-probability unit tests | |
+| `test_features.py` | Changing a match's result never changes its own (or earlier) Elo, TrueSkill, form, season, venue or H2H features; implied probabilities sum to 1 |
+| `test_data.py` | `11/09/10` is September 11, not November 9; the real data is chronological; a FIFA snapshot published on match day or later is never used |
+| `test_backtest.py` | Training seasons are always strictly before the test season |
+| `test_betting.py` | Picks, edges and profits are computed exactly |
+| `test_metrics.py` | RPS, log-loss, drawdown, bootstrap interval and Kelly bankroll behave as expected |
+| `test_elo.py`, `test_trueskill.py` | Rating systems are zero-sum, favour winners and keep draws neutral |
+| `test_structure.py` | Every module holds a single kind of content and constants live in `config.py` |
 
-Leaks are caught for real: temporarily removing the `shift(1)` in the form features makes three tests fail. ✅
+Leaks are caught for real: temporarily removing the `shift(1)` in the form features makes three tests fail, and mixing classes and functions in one module fails the structure test. ✅
 
 ---
 
