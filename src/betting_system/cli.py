@@ -99,7 +99,9 @@ def run_dataset(args: argparse.Namespace) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="betting_system", description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="betting_system", description="LaLiga match forecasting and value-betting backtests."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     backtest = sub.add_parser("backtest", help="Walk-forward validation and betting simulation")
